@@ -1,0 +1,351 @@
+\documentclass[12pt,a4paper]{article}
+
+% Paketi
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[slovene]{babel}
+\usepackage{lmodern}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{tikz}
+\usepackage{hyperref}
+
+\geometry{margin=2.5cm}
+
+% Naslov
+\title{Analiza časovnih odzivov in filtriranja
+signalov v povezanih bioloških motivih FFL}
+
+\author{Blažič Teja, Čeh Nejc}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+
+% Povzetek dodamo na koncu seminarske naloge.
+% \begin{abstract}
+%
+% \end{abstract}
+
+
+% ==================================================
+% 1. UVOD
+% ==================================================
+
+\section{Uvod}
+
+Gensko regulatorna omrežja omogočajo procesiranje informacij v bioloških sistemih, pri čemer informacijo predstavljajo koncentracije posameznih proteinov.
+V takšnih omrežjih se pogosto pojavljajo manjše ponavljajoče se strukture, ki jih imenujemo motivi.
+
+Eden izmed pogostih motivov je motiv FFL (angl. \textit{feed-forward loop}), pri katerem vhodni protein vpliva na izhodni protein po neposredni in
+posredni poti. Zaradi različne dinamike obeh poti lahko takšni motivi opravljajo različne procesne funkcije,
+med katere spadata zakasnitev odziva in filtriranje kratkotrajnih signalov \cite{mangan2003}.
+
+V seminarski nalogi se osredotočamo na koherentne motive FFL tipa 1 z logiko AND in OR. Z matematičnim
+modeliranjem in numeričnimi simulacijami analiziramo njihove časovne odzive ter možnosti uporabe pri
+sestavljanju kompleksnejših bioloških vezij.
+
+% Raziskovalno vprašanje in hipoteze dopolnimo kasneje.
+
+
+% ==================================================
+% 2. METODE
+% ==================================================
+
+\section{Metode}
+
+\subsection{Koherentni motiv FFL tipa 1}
+
+Koherentni motiv FFL tipa 1 (C1-FFL) sestavljajo trije proteini $X$, $Y$ in $Z$. Protein $X$ aktivira tvorbo proteina $Y$, oba pa aktivirata tvorbo izhodnega proteina $Z$.
+
+Od vhodnega do izhodnega proteina tako obstajata neposredna pot $X \rightarrow Z$ in posredna pot $X \rightarrow Y \rightarrow Z$. Vse povezave predstavljajo aktivacijo.
+
+Struktura motiva je prikazana na
+sliki~\ref{fig:ffl_struktura}.
+
+\begin{figure}[H]
+    \centering
+
+    \begin{tikzpicture}[protein/.style={circle, draw, thick, minimum size=1cm}]
+
+        \node[protein] (X) at (0,0) {$X$};
+        \node[protein] (Y) at (3,2) {$Y$};
+        \node[protein] (Z) at (6,0) {$Z$};
+
+        \draw[->, thick] (X) -- (Y);
+        \draw[->, thick] (Y) -- (Z);
+        \draw[->, thick] (X) -- (Z);
+
+        \node[below] at (0,-0.5) {Vhod};
+        \node[above] at (3,2.5) {Vmesni protein};
+        \node[below] at (6,-0.5) {Izhod};
+
+    \end{tikzpicture}
+
+    \caption{Struktura koherentnega motiva FFL tipa 1.}
+    \label{fig:ffl_struktura}
+\end{figure}
+
+Glede na način regulacije tvorbe proteina $Z$ ločimo motiva z logiko AND in OR. Pri logiki AND
+je za močno aktivacijo izhodnega proteina potrebna visoka koncentracija obeh regulatorjev, pri logiki
+OR pa zadostuje visoka koncentracija enega izmed njiju \cite{mangan2003}.
+
+
+% --------------------------------------------------
+% 2.2 Matematično modeliranje
+% --------------------------------------------------
+
+\subsection{Matematično modeliranje}
+
+Dinamiko koncentracij proteinov opišemo s sistemom navadnih diferencialnih enačb. Sprememba koncentracije
+posameznega proteina je odvisna od hitrosti njegove tvorbe in razgradnje.
+
+Vhodni signal $X$ določimo zunanje, medtem ko koncentraciji proteinov $Y$ in $Z$ izračunamo z numeričnim reševanjem diferencialnih enačb.
+
+Uporabimo poenostavljen model, v katerem transkripcijo in translacijo združimo v en proces tvorbe proteina. Bazalne tvorbe proteinov ne upoštevamo.
+
+
+% --------------------------------------------------
+% 2.2.1 Hillova funkcija
+% --------------------------------------------------
+
+\subsubsection{Hillova funkcija}
+
+Za opis aktivacije tvorbe proteinov uporabimo Hillovo funkcijo:
+
+\begin{equation}
+    H(x,K,n)=\frac{x^n}{K^n+x^n}.
+    \label{eq:hill}
+\end{equation}
+
+Pri tem $x$ predstavlja koncentracijo aktivacijskega proteina, $K$ aktivacijski parameter in $n$ Hillov koeficient.
+
+Parameter $K$ določa koncentracijo, pri kateri aktivacija doseže polovico maksimalne vrednosti, Hillov koeficient pa določa strmino prehoda med
+nizko in visoko aktivacijo.
+
+
+% --------------------------------------------------
+% 2.2.2 FFL AND
+% --------------------------------------------------
+
+\subsubsection{Model FFL AND}
+
+Dinamiko koncentracije vmesnega proteina $Y$ opišemo z diferencialno enačbo
+
+\begin{equation}
+    \frac{dY}{dt} =
+    \beta_Y \frac{X^n}{K_{XY}^n+X^n}
+    -\delta_Y Y.
+    \label{eq:protein_y}
+\end{equation}
+
+Pri tem $\beta_Y$ predstavlja maksimalno hitrost tvorbe proteina, $\delta_Y$ pa koeficient njegove razgradnje.
+
+Pri motivu z logiko AND dinamiko izhodnega proteina $Z$ opišemo z enačbo
+
+\begin{equation}
+    \frac{dZ}{dt} =
+    \beta_Z
+    \frac{X^n}{K_{XZ}^n+X^n}
+    \frac{Y^n}{K_{YZ}^n+Y^n}
+    -\delta_Z Z.
+    \label{eq:ffl_and}
+\end{equation}
+
+Logiko AND predstavimo s produktom dveh Hillovih funkcij. Če je koncentracija enega izmed regulatorjev nizka, je tudi hitrost tvorbe izhodnega proteina majhna.
+
+Ob vklopu vhodnega signala se začne postopoma povečevati koncentracija proteina $Y$. Izrazitejšo aktivacijo izhodnega proteina $Z$ zato pričakujemo
+z določeno zakasnitvijo.
+
+
+% --------------------------------------------------
+% 2.2.3 FFL OR
+% --------------------------------------------------
+
+\subsubsection{Model FFL OR}
+
+Pri motivu FFL OR ostane diferencialna enačba za protein $Y$ nespremenjena, spremeni pa se način regulacije tvorbe proteina $Z$.
+
+Na podlagi modela, ki sta ga predstavila Mangan in Alon \cite{mangan2003}, dinamiko izhodnega proteina opišemo z enačbo
+
+\begin{equation}
+    \frac{dZ}{dt} =
+    \beta_Z
+    \frac{
+        (X/K_{XZ})^n+(Y/K_{YZ})^n
+    }{
+        1+(X/K_{XZ})^n+(Y/K_{YZ})^n
+    }
+    -\delta_Z Z.
+    \label{eq:ffl_or}
+\end{equation}
+
+V tem primeru lahko tvorbo izhodnega proteina močno aktivira že eden izmed regulatorjev.
+
+Po izklopu vhodnega signala na tvorbo izhodnega proteina še vedno vpliva vmesni protein $Y$, saj njegova razgradnja ni trenutna. Zato pri tem motivu
+pričakujemo zakasnitev deaktivacije izhodnega proteina.
+
+
+% --------------------------------------------------
+% 2.3 Orodja in simulacijske nastavitve
+% --------------------------------------------------
+
+\subsection{Orodja in simulacijske nastavitve}
+
+Matematična modela smo implementirali v programskem jeziku Python z uporabo knjižnice Tellurium in opisnega jezika Antimony. Slednji omogoča zapis
+bioloških reakcij, njihovih hitrosti in začetnih pogojev, Tellurium pa omogoča numerično reševanje pripadajočega sistema diferencialnih enačb.
+
+Za vizualizacijo rezultatov smo uporabili knjižnico Matplotlib.
+
+Pri izhodiščnih simulacijah smo pri obeh motivih uporabili enake kinetične parametre, ki so prikazani v tabeli~\ref{tab:parametri}. Vrednosti parametrov
+smo izbrali znotraj razponov, navedenih v gradivu predmeta \cite{moskon2026}.
+
+
+\begin{table}[H]
+    \centering
+    \caption{Izhodiščne vrednosti kinetičnih parametrov.}
+    \label{tab:parametri}
+
+    \begin{tabular}{llll}
+        \toprule
+        Parameter & Opis & Vrednost & Enota \\
+        \midrule
+        $\beta_Y$  & Tvorba $Y$       & 2   & nM/h \\
+        $\beta_Z$  & Tvorba $Z$       & 5   & nM/h \\
+        $\delta_Y$ & Razgradnja $Y$   & 0,2 & h$^{-1}$ \\
+        $\delta_Z$ & Razgradnja $Z$   & 0,5 & h$^{-1}$ \\
+        $K_{XY}$   & Aktivacija $Y$ z $X$ & 2 & nM \\
+        $K_{XZ}$   & Aktivacija $Z$ z $X$ & 2 & nM \\
+        $K_{YZ}$   & Aktivacija $Z$ z $Y$ & 4 & nM \\
+        $n$        & Hillov koeficient & 2 & / \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Na začetku simulacije so koncentracije vseh treh proteinov enake nič. Vhodni signal $X$ vklopimo ob času $t=5$ h in izklopimo ob času $t=40$ h.
+
+Vhodni signal je tako določen s funkcijo
+
+\begin{equation}
+    X(t)=
+    \begin{cases}
+        10, & 5 \leq t < 40, \\
+        0, & \text{sicer}.
+    \end{cases}
+    \label{eq:vhodni_signal}
+\end{equation}
+
+Simulacijo izvedemo na časovnem intervalu od 0 do 70 ur, pri čemer rezultate vzorčimo v 1401 časovnih točkah.
+
+% Dodamo kasneje:
+% \subsection{Zasnova poskusov}
+% \subsection{Metrike}
+
+
+% ==================================================
+% 3. REZULTATI
+% ==================================================
+
+\section{Rezultati}
+
+\subsection{Izhodiščna simulacija posameznih motivov}
+
+Najprej smo izvedli numerično simulacijo posameznih motivov FFL AND in FFL OR. Namen poskusa je bil preveriti osnovno delovanje implementiranih modelov.
+
+Pri obeh motivih smo uporabili enak vhodni signal in enake kinetične parametre. Časovna poteka koncentracij proteinov sta prikazana na sliki~\ref{fig:ffl_odziv}.
+
+
+\begin{figure}[H]
+    \centering
+
+    \IfFileExists{img/graf1.jpeg}{
+        \includegraphics[width=\textwidth]
+        {img/graf1.jpeg}
+    }{
+        \fbox{
+            \parbox[c][5cm][c]{0.9\textwidth}{
+                \centering
+                Prostor za simulacijski graf motivov FFL AND in FFL OR.
+            }
+        }
+    }
+
+    \caption{Časovna odziva motivov FFL AND in FFL OR pri enakih kinetičnih parametrih.}
+    \label{fig:ffl_odziv}
+\end{figure}
+
+Pri motivu FFL AND pričakujemo zakasnjen odziv izhodnega proteina $Z$ ob vklopu vhodnega signala. Vzrok zakasnitve je postopno naraščanje
+koncentracije vmesnega proteina $Y$.
+
+Pri motivu FFL OR pričakujemo hitrejše naraščanje koncentracije izhodnega proteina. Po izklopu vhodnega signala tvorbo izhodnega proteina še vedno
+spodbuja prisotnost vmesnega proteina $Y$, zaradi česar pričakujemo počasnejšo deaktivacijo.
+
+% Zgornji opis po preverjanju grafov dopolnimo
+% z dejanskimi rezultati simulacij.
+
+% Dodamo kasneje:
+% \subsection{Analiza časovnih zakasnitev}
+% \subsection{Analiza filtriranja signalov}
+% \subsection{Vpliv kinetičnih parametrov}
+% \subsection{Analiza povezanih motivov FFL}
+
+
+% ==================================================
+% 4. RAZPRAVA
+% ==================================================
+
+% \section{Razprava}
+
+
+% ==================================================
+% 5. ZAKLJUČEK
+% ==================================================
+
+% \section{Zaključek}
+
+
+% ==================================================
+% DOPRINOSI AVTORJEV
+% ==================================================
+
+% \section*{Doprinosi avtorjev}
+
+
+% ==================================================
+% IZJAVA O UPORABI UI
+% ==================================================
+
+% \section*{Izjava o uporabi generativne umetne inteligence}
+
+
+% ==================================================
+% LITERATURA
+% ==================================================
+
+\begin{thebibliography}{9}
+
+\bibitem{mangan2003}
+S. Mangan in U. Alon,
+\textit{Structure and function of the feed-forward
+loop network motif},
+Proceedings of the National Academy of Sciences,
+100(21), 11980--11985, 2003.
+
+\url{https://doi.org/10.1073/pnas.2133841100}
+
+\bibitem{moskon2026}
+M. Moškon,
+\textit{Seminarji s področja biološkega procesiranja},
+Nekonvencionalne platforme in metode procesiranja,
+študijsko gradivo, 2026/2027.
+
+\end{thebibliography}
+
+\end{document}
