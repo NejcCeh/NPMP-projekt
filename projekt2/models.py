@@ -2,7 +2,7 @@ import tellurium as te
 
 
 def create_ffl_model(logic):
-
+    """Funkcija ustvari matematični model koherentnega motiva FFL tipa 1 z izbrano logično funkcijo AND ali OR."""
     if logic == "AND":
         regulation = "(X^n / (K_XZ^n + X^n)) * (Y^n / (K_YZ^n + Y^n))"
 
