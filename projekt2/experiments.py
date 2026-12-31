@@ -8,10 +8,8 @@ from metrics import (
     interruption_response
 )
 
-'''Simulira posamezni motiv ali verigo z enotnimi nastavitvami vzorčenja.'''
-def simulate(logics, events=None, t_end=70,
-             delta_y=0.2, k_yz=4):
-
+def simulate(logics, events=None, t_end=70, delta_y=0.2, k_yz=4):
+    '''Simulira posamezni motiv ali verigo z enotnimi nastavitvami vzorčenja.'''
     # Izberemo model in stolpce tako, da je končni izhod vedno zadnji.
     if len(logics) == 1:
         model = create_ffl_model(logics[0], events)

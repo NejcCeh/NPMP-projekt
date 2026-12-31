@@ -12,8 +12,8 @@ def signal_events(events=None):
         for t, value in events
     )
 
-"""Funkcija ustvari matematični model koherentnega motiva FFL tipa 1 z izbrano logično funkcijo AND ali OR."""
 def create_ffl_model(logic, events=None):    # AND množi Hillovi aktivaciji, OR pa združi prispevka obeh regulatorjev.
+    """Funkcija ustvari matematični model koherentnega motiva FFL tipa 1 z izbrano logično funkcijo AND ali OR."""
     if logic == "AND":
         regulation = "(X^n / (K_XZ^n + X^n)) * (Y^n / (K_YZ^n + Y^n))"
 
@@ -64,8 +64,8 @@ def create_ffl_model(logic, events=None):    # AND množi Hillovi aktivaciji, OR
     return te.loada(model)
 
 
-"""Ustvari model zaporedno povezanih koherentnih motivov FFL tipa 1."""
 def create_ffl_chain(logics, events=None):
+    """Ustvari model zaporedno povezanih koherentnih motivov FFL tipa 1."""
     # Preverjanje vhodnih argumentov
     if not isinstance(logics, list) or not logics:
         raise ValueError("Logics must be a non-empty list")

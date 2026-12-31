@@ -1,15 +1,15 @@
 import numpy as np
 
-'''Normalizira izhod glede na referenčno ravnovesno koncentracijo.'''
+
 def normalize(z, z_ref):
+    '''Normalizira izhod glede na referenčno ravnovesno koncentracijo.'''
     if z_ref <= 0:
         raise ValueError("Reference concentration must be positive")
 
     return z / z_ref
 
-'''Poišče prvi prehod čez prag v izbranem časovnem intervalu.'''
 def crossing_time(t, z, threshold, start, end, rising=True):
-
+    '''Poišče prvi prehod čez prag v izbranem časovnem intervalu.'''
     if rising:
         indices = np.where(
             (z[:-1] < threshold) &
@@ -35,9 +35,8 @@ def crossing_time(t, z, threshold, start, end, rising=True):
 
     return np.nan
 
-'''Izračuna zakasnitvi odziva in maksimalno koncentracijo izhoda.'''
 def measure_response(result, z_ref, t_on=5, t_off=40):
-
+    '''Izračuna zakasnitvi odziva in maksimalno koncentracijo izhoda.'''
     t = result[:, 0]
     # Zadnji stolpec je Z pri posameznem motivu oziroma končni Z v verigi.
     z = result[:, -1]
@@ -67,17 +66,15 @@ def measure_response(result, z_ref, t_on=5, t_off=40):
         "max_concentration": np.max(z)
     }
 
-'''Poišče vrh po vklopu pulza: ta pove, ali je izhod dosegel prag.'''
 def pulse_response(result, z_ref, t_on=5):
-
+    '''Poišče vrh po vklopu pulza: ta pove, ali je izhod dosegel prag.'''
     t = result[:, 0]
     z = normalize(result[:, -1], z_ref)
 
     return np.max(z[t >= t_on])
 
-'''Poišče minimum po začetku prekinitve: ta pove, ali je izhod ostal nad pragom.'''
 def interruption_response(result, z_ref, t_start):
-
+    '''Poišče minimum po začetku prekinitve: ta pove, ali je izhod ostal nad pragom.'''
     t = result[:, 0]
     z = normalize(result[:, -1], z_ref)
 
