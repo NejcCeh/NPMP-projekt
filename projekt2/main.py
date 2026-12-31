@@ -7,7 +7,7 @@ ffl_and = create_ffl_model("AND")
 ffl_or = create_ffl_model("OR")
 
 
-# Numerična simulacija
+# Numerična simulacija obeh motivov pri enakem vhodu in parametrih
 result_and = ffl_and.simulate(
     0, 70, 1401,
     ["time", "X", "[Y]", "[Z]"]
@@ -19,7 +19,7 @@ result_or = ffl_or.simulate(
 )
 
 
-# Vizualizacija
+# Primerjava časovnih potekov vhoda, vmesnega proteina in izhoda
 fig, axes = plt.subplots(
     1, 2, figsize=(14, 5), sharey=True
 )

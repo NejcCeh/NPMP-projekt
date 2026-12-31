@@ -1,8 +1,19 @@
 import tellurium as te
 
+def signal_events(events=None):
+    # Pari (čas, vrednost) določajo spremembe vhoda X v jeziku Antimony.
+    # Brez podanih dogodkov uporabimo osnovni vklop in izklop.
 
-def create_ffl_model(logic):
-    """Funkcija ustvari matematični model koherentnega motiva FFL tipa 1 z izbrano logično funkcijo AND ali OR."""
+    if events is None:
+        events = [(5, 10), (40, 0)]
+
+    return "\n".join(
+        f"at (time >= {t}): X = {value};"
+        for t, value in events
+    )
+
+"""Funkcija ustvari matematični model koherentnega motiva FFL tipa 1 z izbrano logično funkcijo AND ali OR."""
+def create_ffl_model(logic, events=None):    # AND množi Hillovi aktivaciji, OR pa združi prispevka obeh regulatorjev.
     if logic == "AND":
         regulation = "(X^n / (K_XZ^n + X^n)) * (Y^n / (K_YZ^n + Y^n))"
 
@@ -45,12 +56,7 @@ def create_ffl_model(logic):
         Z = 0;
 
         // Vhodni signal
-        X_high = 10;
-        t_on = 5;
-        t_off = 40;
-
-        at (time >= t_on): X = X_high;
-        at (time >= t_off): X = 0;
+        {signal_events(events)}
 
     end
     """
@@ -58,8 +64,8 @@ def create_ffl_model(logic):
     return te.loada(model)
 
 
-def create_ffl_chain(logics):
-    """Ustvari model zaporedno povezanih koherentnih motivov FFL tipa 1."""
+"""Ustvari model zaporedno povezanih koherentnih motivov FFL tipa 1."""
+def create_ffl_chain(logics, events=None):
     # Preverjanje vhodnih argumentov
     if not isinstance(logics, list) or not logics:
         raise ValueError("Logics must be a non-empty list")
@@ -79,12 +85,12 @@ def create_ffl_chain(logics):
     # Generiranje reakcij posameznih motivov
     reactions = []
     for i, logic in enumerate(logics, start=1):
-        # Določitev vhoda, vmesnega proteina in izhoda motiva
+        # Prvi motiv prejme zunanji X, vsak naslednji pa izhod prejšnjega motiva.
         x = "X" if i == 1 else f"Z{i - 1}"
         y = f"Y{i}"
         z = f"Z{i}"
 
-        # Regulacija tvorbe izhodnega proteina
+        # Uporabimo enako formulacijo AND oziroma OR kot pri posameznem motivu.
         if logic == "AND":
             regulation = f"({x}^n / (K_XZ^n + {x}^n)) * ({y}^n / (K_YZ^n + {y}^n))"
         
@@ -137,12 +143,7 @@ def create_ffl_chain(logics):
         {initial_conditions_str}
 
         // Vhodni signal
-        X_high = 10;
-        t_on = 5;
-        t_off = 40;
-
-        at (time >= t_on): X = X_high;
-        at (time >= t_off): X = 0;
+        {signal_events(events)}
 
     end
     """

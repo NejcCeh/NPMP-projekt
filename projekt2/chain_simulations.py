@@ -19,7 +19,7 @@ for name, model in circuits.items():
         ["time", "X", "[Y1]", "[Z1]", "[Y2]", "[Z2]"]
     )
 
-# Vizualizacija posameznih sestavljenih vezij
+# Časovni poteki vseh proteinov v posameznih sestavljenih vezjih
 fig, axes = plt.subplots(
     2, 2, figsize=(14, 10), sharex=True, sharey=True
 )
@@ -46,7 +46,7 @@ for ax, (name, result) in zip(axes.flat, results.items()):
 plt.tight_layout()
 fig.savefig("img/graf2.png", dpi=300, bbox_inches="tight")
 
-# Primerjava izhodov sestavljenih vezij
+# Primerjava končnih izhodov vseh štirih vezij na skupnem grafu
 fig_compare, ax = plt.subplots(figsize=(12, 6))
 
 # Vhodni signal
