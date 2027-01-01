@@ -194,7 +194,158 @@ pričakujemo zakasnitev deaktivacije izhodnega proteina.
 
 
 % --------------------------------------------------
-% 2.3 Orodja in simulacijske nastavitve
+% 2.3 Zaporedno povezovanje motivov FFL
+% --------------------------------------------------
+
+\subsection{Zaporedno povezovanje motivov FFL}
+
+Za preučevanje vpliva povezovanja na časovne odzive in sposobnost filtriranja signalov smo posamezne 
+koherentne motive FFL tipa 1 zaporedno povezali v sestavljena biološka vezja. Pri tem smo izhodiščna 
+matematična modela z logiko AND in OR razširili tako, da izhodni protein posameznega motiva predstavlja 
+vhodni regulator naslednjega motiva.
+
+Vsak motiv v sestavljenem vezju vsebuje lasten vmesni protein $Y_i$ in izhodni protein $Z_i$, pri čemer 
+indeks $i$ označuje zaporedno številko motiva v vezju. Prvi motiv prejme zunanji vhodni signal $X$, vhod 
+vsakega naslednjega motiva pa predstavlja koncentracija izhodnega proteina predhodnega motiva.
+
+Primer zaporedne povezave dveh koherentnih motivov FFL tipa 1 je prikazan na sliki~\ref{fig:ffl_chain}.
+
+\begin{figure}[H]
+    \centering
+
+    \begin{tikzpicture}[protein/.style={circle, draw, thick,
+        minimum size=1cm}]
+
+        % Proteini prvega motiva
+        \node[protein] (X) at (0,0) {$X$};
+        \node[protein] (Y1) at (2.5,2) {$Y_1$};
+        \node[protein] (Z1) at (5,0) {$Z_1$};
+
+        % Proteini drugega motiva
+        \node[protein] (Y2) at (7.5,2) {$Y_2$};
+        \node[protein] (Z2) at (10,0) {$Z_2$};
+
+        % Povezave prvega motiva
+        \draw[->, thick] (X) -- (Y1);
+        \draw[->, thick] (Y1) -- (Z1);
+        \draw[->, thick] (X) -- (Z1);
+
+        % Povezave drugega motiva
+        \draw[->, thick] (Z1) -- (Y2);
+        \draw[->, thick] (Y2) -- (Z2);
+        \draw[->, thick] (Z1) -- (Z2);
+
+        % Oznake
+        \node[below] at (0,-0.5) {Vhod};
+        \node[above] at (2.5,2.5) {Prvi motiv};
+        \node[above] at (7.5,2.5) {Drugi motiv};
+        \node[below] at (5,-0.5) {Vmesni izhod};
+        \node[below] at (10,-0.5) {Končni izhod};
+
+    \end{tikzpicture}
+
+    \caption{Zaporedna povezava dveh koherentnih motivov FFL tipa 1, pri kateri izhodni protein $Z_1$ 
+    prvega motiva predstavlja vhodni regulator drugega motiva.}
+    \label{fig:ffl_chain}
+\end{figure}
+
+Vhod $X_i$ posameznega motiva v vezju z $N$ zaporedno povezanimi motivi tako določimo kot
+
+\begin{equation}
+    X_i =
+    \begin{cases}
+        X, & i = 1, \\
+        Z_{i-1}, & 2 \leq i \leq N.
+    \end{cases}
+    \label{eq:ffl_chain_input}
+\end{equation}
+
+Končni izhod sestavljenega vezja predstavlja koncentracija izhodnega proteina zadnjega motiva $Z_N$.
+
+Dinamiko koncentracij vmesnega in izhodnega proteina $i$-tega motiva opišemo s sistemom diferencialnih 
+enačb
+
+\begin{equation}
+    \frac{dY_i}{dt} =
+    \beta_Y \frac{X_i^n}{K_{XY}^n + X_i^n}
+    - \delta_Y Y_i,
+    \label{eq:chain_y}
+\end{equation}
+
+\begin{equation}
+    \frac{dZ_i}{dt} =
+    \beta_Z G_i(X_i, Y_i)
+    - \delta_Z Z_i,
+    \label{eq:chain_z}
+\end{equation}
+
+kjer $G_i(X_i, Y_i)$ predstavlja regulacijsko funkcijo $i$-tega motiva, ki je glede na izbrano logiko 
+določena kot
+
+\begin{equation}
+    G_i(X_i, Y_i) =
+    \begin{cases}
+        \displaystyle
+        \frac{X_i^n}{K_{XZ}^n + X_i^n}
+        \frac{Y_i^n}{K_{YZ}^n + Y_i^n},
+        & \text{AND}, \\[12pt]
+        \displaystyle
+        \frac{(X_i/K_{XZ})^n + (Y_i/K_{YZ})^n}
+        {1 + (X_i/K_{XZ})^n + (Y_i/K_{YZ})^n},
+        & \text{OR}.
+    \end{cases}
+    \label{eq:chain_regulation}
+\end{equation}
+
+Pri vseh motivih smo uporabili enake vrednosti kinetičnih parametrov, s čimer smo omogočili primerjavo 
+vpliva vrste in vrstnega reda povezanih motivov na dinamiko celotnega vezja.
+
+Ker je vhod vsakega naslednjega motiva odvisen od izhoda predhodnega motiva, dobimo sistem $2N$ 
+sklopljenih navadnih diferencialnih enačb.
+
+Za avtomatsko sestavljanje vezij smo implementirali funkcijo \texttt{create\_ffl\_chain}, ki kot vhodni 
+argument sprejme urejen seznam logičnih funkcij. Dolžina seznama določa število povezanih motivov, 
+zaporedje elementov pa določa vrstni red logičnih funkcij v vezju.
+
+Funkcija za vsak motiv avtomatsko generira imena proteinov, reakcije njihove tvorbe in razgradnje ter 
+začetne pogoje. Regulacijska funkcija posameznega motiva je določena glede na izbrano logiko AND oziroma 
+OR. Tako ustvarjene reakcije se združijo v enoten model v opisnem jeziku Antimony, ki ga nato numerično 
+simuliramo s knjižnico Tellurium.
+
+Za vezje z $N$ zaporedno povezanimi motivi tako dobimo $2N$ odvisnih spremenljivk, ki predstavljajo 
+koncentracije vmesnih in izhodnih proteinov, ter $4N$ reakcij, ki opisujejo njihovo tvorbo in razgradnjo.
+
+V okviru raziskave smo se omejili na zaporedno povezovanje dveh motivov FFL. Ker lahko vsak izmed 
+motivov uporablja logično funkcijo AND ali OR, obstajajo štiri možne kombinacije, ki so predstavljene v 
+tabeli~\ref{tab:ffl_combinations}.
+
+\begin{table}[H]
+    \centering
+    \caption{Obravnavane kombinacije zaporedno povezanih motivov FFL.}
+    \label{tab:ffl_combinations}
+
+    \begin{tabular}{ccc}
+        \toprule
+        Sestavljeno vezje & Prvi motiv & Drugi motiv \\
+        \midrule
+        AND--AND & AND & AND \\
+        AND--OR  & AND & OR  \\
+        OR--AND  & OR  & AND \\
+        OR--OR   & OR  & OR  \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+S primerjavo vezij AND--AND in OR--OR s pripadajočima posameznima motivoma smo preučevali, kako 
+zaporedno povezovanje istovrstnih motivov vpliva na njihove časovne odzive in sposobnost filtriranja 
+signalov.
+
+S primerjavo vezij AND--OR in OR--AND smo preučevali vpliv vrstnega reda povezovanja različnih motivov 
+na dinamiko končnega izhodnega proteina in procesne lastnosti sestavljenega vezja.
+
+
+% --------------------------------------------------
+% 2.4 Orodja in simulacijske nastavitve
 % --------------------------------------------------
 
 \subsection{Orodja in simulacijske nastavitve}
@@ -242,11 +393,255 @@ Vhodni signal je tako določen s funkcijo
     \label{eq:vhodni_signal}
 \end{equation}
 
-Simulacijo izvedemo na časovnem intervalu od 0 do 70 ur, pri čemer rezultate vzorčimo v 1401 časovnih točkah.
+Izhodiščno simulacijo smo izvedli na časovnem intervalu od 0 do 70 ur, pri čemer smo rezultate vzorčili v 1401
+časovnih točkah. Pri vseh simulacijah smo uporabili časovni razmik med zaporednimi vzorci 0,05 h.
 
-% Dodamo kasneje:
-% \subsection{Zasnova poskusov}
-% \subsection{Metrike}
+
+% --------------------------------------------------
+% 2.5 Zasnova poskusov
+% --------------------------------------------------
+
+\subsection{Zasnova poskusov}
+
+Za analizo časovnih odzivov in sposobnosti filtriranja signalov smo izvedli štiri sklope numeričnih 
+poskusov. Pri prvih treh smo obravnavali posamezna motiva FFL z logiko AND in OR ter vse štiri 
+kombinacije zaporedno povezanih motivov iz tabele~\ref{tab:ffl_combinations}. Pri tem smo uporabljali
+enake kinetične parametre, navedene v tabeli~\ref{tab:parametri}. V četrtem sklopu smo pri posameznih 
+motivih preučevali vpliv spreminjanja izbranih kinetičnih parametrov.
+
+
+% --------------------------------------------------
+% 2.5.1 Analiza časovnih odzivov
+% --------------------------------------------------
+
+\subsubsection{Analiza časovnih odzivov}
+
+V prvem poskusu smo preučevali odziv posameznih in povezanih motivov na vklop in izklop vhodnega signala. 
+Uporabili smo vhodni signal, definiran z enačbo~\eqref{eq:vhodni_signal}, pri katerem smo ob času $t=5$ 
+h koncentracijo vhodnega regulatorja povečali z 0 na 10 nM in jo ob času $t=40$ h ponovno zmanjšali na 
+0 nM.
+
+Za vsak model smo spremljali časovni potek koncentracije končnega izhodnega proteina ter določili čas 
+aktivacije, čas deaktivacije in največjo doseženo koncentracijo. Primerjava rezultatov nam je omogočila 
+analizo vpliva logične funkcije, povezovanja motivov in njihovega vrstnega reda na časovni odziv vezja.
+
+
+% --------------------------------------------------
+% 2.5.2 Filtriranje kratkotrajnih vhodnih signalov
+% --------------------------------------------------
+
+\subsubsection{Filtriranje kratkotrajnih vhodnih signalov}
+
+V drugem poskusu smo preučevali sposobnost motivov za filtriranje kratkotrajnih aktivacijskih signalov. 
+Vhodni signal smo vključili ob času $t=5$ h, njegovo amplitudo pa smo ohranjali pri 10 nM. Trajanje 
+vhodnega pulza $T_p$ smo spreminjali od 0,5 do 20 h s korakom 0,5 h.
+
+Vhodni signal smo določili kot
+
+\begin{equation}
+    X(t)=
+    \begin{cases}
+        10, & 5 \leq t < 5 + T_p, \\
+        0, & \text{sicer}.
+    \end{cases}
+    \label{eq:pulse_signal}
+\end{equation}
+
+Za vsako trajanje pulza smo izvedli simulacijo do časa $t=100$ h in določili največji normalizirani 
+odziv izhodnega proteina. Na podlagi izbranega aktivacijskega praga smo določili najkrajše preizkušeno 
+trajanje pulza, pri katerem se vezje aktivira.
+
+Namen poskusa je bil ugotoviti, kako učinkovito posamezni in povezani motivi filtrirajo kratkotrajne 
+vhodne signale ter kako na to vpliva vrstni red povezovanja.
+
+
+% --------------------------------------------------
+% 2.5.3 Filtriranje kratkotrajnih prekinitev
+% --------------------------------------------------
+
+\subsubsection{Filtriranje kratkotrajnih prekinitev vhodnega signala}
+
+V tretjem poskusu smo preučevali sposobnost vezij za ohranjanje aktivnega izhodnega stanja ob začasni 
+prekinitvi vhodnega signala.
+
+Vhodni signal z amplitudo 10 nM smo vključili ob času $t=5$ h. Pred prekinitvijo smo omogočili, da se 
+koncentracije proteinov približajo ravnovesnim vrednostim. Ob času $t=100$ h smo vhodni signal začasno 
+izključili in ga po preteku časa $T_i$ ponovno vključili.
+
+Vhodni signal smo določili kot
+
+\begin{equation}
+    X(t)=
+    \begin{cases}
+        0, & t < 5, \\
+        10, & 5 \leq t < 100, \\
+        0, & 100 \leq t < 100 + T_i, \\
+        10, & t \geq 100 + T_i.
+    \end{cases}
+    \label{eq:interruption_signal}
+\end{equation}
+
+Trajanje prekinitve $T_i$ smo spreminjali od 0,5 do 20 h s korakom 0,5 h. Vsako simulacijo smo izvedli 
+do časa $t=200$ h in spremljali najmanjšo normalizirano koncentracijo izhodnega proteina od začetka 
+prekinitve do konca simulacije.
+
+Za vsak model smo določili najdaljšo preizkušeno prekinitev, pri kateri koncentracija izhodnega proteina 
+ni padla pod izbrani prag deaktivacije.
+
+
+% --------------------------------------------------
+% 2.5.4 Vpliv kinetičnih parametrov
+% --------------------------------------------------
+
+\subsubsection{Vpliv kinetičnih parametrov}
+
+V četrtem poskusu smo pri posameznih motivih FFL z logiko AND in OR analizirali vpliv izbranih 
+kinetičnih parametrov na časovne odzive in sposobnost filtriranja signalov.
+
+Spreminjali smo koeficient razgradnje vmesnega proteina $\delta_Y$ in aktivacijski prag $K_{YZ}$. Pri 
+spreminjanju posameznega parametra smo vrednosti preostalih parametrov ohranili konstantne.
+
+Za parameter $\delta_Y$ smo uporabili vrednosti 0,1, 0,2, 0,4 in 0,8~h$^{-1}$, za parameter $K_{YZ}$ pa 
+vrednosti 1, 2, 4 in 8~nM.
+
+Za vsako izbrano vrednost parametra smo določili metrike časovnega odziva in filtriranja signalov ter 
+rezultate primerjali med obema logičnima funkcijama.
+
+
+% --------------------------------------------------
+% 2.6 Metrike
+% --------------------------------------------------
+
+\subsection{Metrike}
+
+Za kvantitativno primerjavo posameznih in povezanih motivov FFL smo določili metrike časovnega odziva in 
+sposobnosti filtriranja signalov. Pri posameznih motivih smo spremljali koncentracijo izhodnega proteina 
+$Z$, pri povezanih motivih pa koncentracijo zadnjega izhodnega proteina $Z_N$. V nadaljevanju končni 
+izhod obeh vrst modelov označujemo z $Z(t)$.
+
+
+% --------------------------------------------------
+% 2.6.1 Normalizacija izhodnega signala
+% --------------------------------------------------
+
+\subsubsection{Normalizacija izhodnega signala}
+
+Ker se ravnovesne koncentracije izhodnih proteinov med posameznimi vezji razlikujejo, smo za njihovo 
+primerjavo uporabili normalizirane časovne odzive.
+
+Za vsak model smo z ločeno simulacijo določili referenčno ravnovesno koncentracijo $Z_{\mathrm{ref}}$. 
+Vhodni signal smo vključili ob času $t=5$ h in ga ohranili aktivnega do konca simulacije pri $t=200$ h. 
+Ustalitev odziva smo preverili s primerjavo koncentracij v zadnjih 10 urah simulacije s končno 
+koncentracijo.
+
+Normalizirani izhodni signal smo določili kot
+
+\begin{equation}
+    Z_{\mathrm{norm}}(t) =
+    \frac{Z(t)}{Z_{\mathrm{ref}}}.
+    \label{eq:normalization}
+\end{equation}
+
+Za prag aktivacije in deaktivacije smo izbrali 50 \% referenčne ravnovesne koncentracije, kar ustreza 
+vrednosti $Z_{\mathrm{norm}} = 0{,}5$. Izbira praga temelji na opredelitvi odzivnega časa, ki sta jo 
+uporabila Mangan in Alon~\cite{mangan2003}.
+
+
+% --------------------------------------------------
+% 2.6.2 Metrike časovnega odziva
+% --------------------------------------------------
+
+\subsubsection{Metrike časovnega odziva}
+
+Čas aktivacije $t_{\mathrm{ON}}$ smo definirali kot časovni interval med vklopom vhodnega signala in 
+prvim doseganjem aktivacijskega praga izhodnega proteina:
+
+\begin{equation}
+    t_{\mathrm{ON}} = t_{\uparrow} - t_{\mathrm{vklop}},
+    \label{eq:activation_time}
+\end{equation}
+
+kjer $t_{\uparrow}$ predstavlja čas prvega prehoda normaliziranega izhodnega signala čez prag 0,5 v smeri
+naraščanja, $t_{\mathrm{vklop}}$ pa čas vklopa vhodnega signala.
+
+Čas deaktivacije $t_{\mathrm{OFF}}$ smo definirali kot časovni interval med izklopom vhodnega signala in 
+prvim doseganjem deaktivacijskega praga pri upadanju koncentracije izhodnega proteina:
+
+\begin{equation}
+    t_{\mathrm{OFF}} = t_{\downarrow} - t_{\mathrm{izklop}},
+    \label{eq:deactivation_time}
+\end{equation}
+
+kjer $t_{\downarrow}$ predstavlja čas prvega prehoda normaliziranega izhodnega signala čez prag 0,5 v 
+smeri padanja po izklopu vhodnega signala.
+
+Čas prehoda čez prag smo ocenili z linearno interpolacijo med zaporednima časovnima vzorcema, med 
+katerima je prišlo do prehoda.
+
+Poleg časov aktivacije in deaktivacije smo določili tudi največjo doseženo koncentracijo izhodnega 
+proteina v času simulacije:
+
+\begin{equation}
+    Z_{\max} = \max_{t} Z(t).
+    \label{eq:max_concentration}
+\end{equation}
+
+
+% --------------------------------------------------
+% 2.6.3 Metrike filtriranja signalov
+% --------------------------------------------------
+
+\subsubsection{Metrike filtriranja signalov}
+
+Pri analizi filtriranja kratkotrajnih vhodnih signalov smo za vsako preizkušeno trajanje pulza $T_p$ 
+določili največjo vrednost normaliziranega izhodnega signala od trenutka vklopa do konca simulacije:
+
+\begin{equation}
+    R_{\max}(T_p) =
+    \max_{5 \leq t \leq 100}
+    Z_{\mathrm{norm}}(t; T_p).
+    \label{eq:pulse_response}
+\end{equation}
+
+Kot metriko sposobnosti filtriranja kratkotrajnih aktivacijskih signalov smo uporabili najkrajše 
+preizkušeno trajanje pulza, pri katerem izhod doseže aktivacijski prag:
+
+\begin{equation}
+    T_{p,\min} =
+    \min \{ T_p \in \mathcal{T} \mid
+    R_{\max}(T_p) \geq 0{,}5 \}.
+    \label{eq:min_pulse_duration}
+\end{equation}
+
+Večja vrednost $T_{p,\min}$ pomeni, da je za aktivacijo vezja potreben daljši vhodni signal, kar kaže na 
+večjo sposobnost filtriranja kratkotrajnih aktivacij.
+
+Pri analizi filtriranja prekinitev smo za vsako trajanje prekinitve $T_i$ določili najmanjšo vrednost
+normaliziranega izhodnega signala od začetka prekinitve do konca simulacije:
+
+\begin{equation}
+    R_{\min}(T_i) =
+    \min_{100 \leq t \leq 200}
+    Z_{\mathrm{norm}}(t; T_i).
+    \label{eq:interruption_response}
+\end{equation}
+
+Kot metriko sposobnosti filtriranja prekinitev smo uporabili najdaljše preizkušeno trajanje prekinitve,
+pri katerem normalizirani izhodni signal ne pade pod izbrani prag:
+
+\begin{equation}
+    T_{i,\max} =
+    \max \{ T_i \in \mathcal{T} \mid
+    R_{\min}(T_i) \geq 0{,}5 \}.
+    \label{eq:max_interruption_duration}
+\end{equation}
+
+Večja vrednost $T_{i,\max}$ pomeni, da lahko vezje ohranja aktivno izhodno stanje tudi ob daljših
+prekinitvah vhodnega signala.
+
+Pri obeh poskusih $\mathcal{T}$ predstavlja množico preizkušenih trajanj od 0,5 do 20 h s korakom 0,5 h.
+Zaradi diskretnega spreminjanja trajanja pulzov in prekinitev je ločljivost določenih mejnih vrednosti
+omejena na 0,5 h.
 
 
 % ==================================================
